@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brian WiFi Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="portal-box">
+        <h1>Welcome to Brian WiFi</h1>
+        <p class="tagline">Select an option below to pull up payment methods</p>
+
+        <div class="package-grid">
+            <div class="pkg-card" onclick="selectPackage('3 Hours Unlimited', 15)">
+                <span class="duration">3 Hours Unlimited</span>
+                <span class="cost">KSH: 15/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('5 Hours Unlimited', 20)">
+                <span class="duration">5 Hours Unlimited</span>
+                <span class="cost">KSH: 20/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('12 Hours', 30)">
+                <span class="duration">12 Hours</span>
+                <span class="cost">KSH: 30/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('2 Days', 50)">
+                <span class="duration">2 Days</span>
+                <span class="cost">KSH: 50/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('Weekly', 175)">
+                <span class="duration">Weekly</span>
+                <span class="cost">KSH: 175/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('2 Weeks', 300)">
+                <span class="duration">2 Weeks</span>
+                <span class="cost">KSH: 300/-</span>
+            </div>
+            <div class="pkg-card" onclick="selectPackage('Monthly', 700)">
+                <span class="duration">Monthly</span>
+                <span class="cost">KSH: 700/-</span>
+            </div>
+        </div>
+
+        <div id="paymentInstructions" class="instruction-box" style="display: none;">
+            <h3>How to Pay <span id="displayAmount">0</span>/-</h3>
+            <ol class="steps-list">
+                <li>Open M-PESA menu or toolkit</li>
+                <li>Choose **Lipa na M-PESA** -> **Buy Goods**</li>
+                <li>Enter Till Number: <strong class="highlight-text">1234567</strong></li>
+                <li>Enter Amount: <strong id="stepAmount" class="highlight-text">0</strong>/-</li>
+            </ol>
+        </div>
+
+        <div class="reconnect-box">
+            <h3>Activate Connection</h3>
+            <p class="instruction">Enter your numerical 6-digit Activation PIN below:</p>
+            <input type="text" id="pinCodeField" placeholder="e.g. 582104" inputmode="numeric" maxlength="6">
+            <button id="connectBtn" onclick="submitActivationPIN()">Activate Access</button>
+        </div>
+
+        <p id="statusFeedback"></p>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

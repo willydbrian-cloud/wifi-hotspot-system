@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brian WiFi - Admin Control Room</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: #0f172a; color: #f8fafc; padding: 30px; }
+        .container { max-width: 1200px; margin: auto; }
+        h1 { color: #38bdf8; margin-bottom: 25px; font-weight: 800; }
+        .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; }
+        .card { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 20px; }
+        h2 { font-size: 18px; color: #94a3b8; margin-bottom: 15px; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px; }
+        th { background: #0f172a; color: #38bdf8; }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+        .unused { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        .used { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .sim-form { display: flex; flex-direction: column; gap: 10px; }
+        input, button { padding: 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+        button { background: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer; border: none; }
+        .alert-box { background: #020617; padding: 15px; border-radius: 8px; border: 1px solid #00ff66; margin-top: 10px; font-family: monospace; font-size: 16px; color: #00ff66; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📡 Brian WiFi System Management</h1>
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h2>Active Connections Profiles</h2>
+                    <table>
+                        <thead>
+                            <tr><th>MAC Address</th><th>Phone</th><th>Plan</th><th>Expiration Time</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="userTable"><tr><td colspan="5">Loading sessions...</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <h2>Recent Generated PIN Ledger</h2>
+                    <table>
+                        <thead>
+                            <tr><th>PIN Code</th><th>Amount</th><th>Payer Phone</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="voucherTable"><tr><td colspan="4">Loading vouchers...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="height: fit-content;">
+                <h2>M-Pesa Webhook Trigger (Simulator)</h2>
+                <div class="sim-form">
+                    <label style="font-size: 12px; color: #94a3b8;">Simulates incoming payment notification</label>
+                    <input type="text" id="simPhone" placeholder="Payer Phone (e.g. 0711223344)">
+                    <input type="number" id="simAmount" placeholder="Amount Paid (e.g. 15, 20, 30, 50)">
+                    <button onclick="sendSimulation()">Trigger Fake Payment Callback</button>
+                    <div id="pinAlert" class="alert-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchDashboard() {
+            try {
+                const res = await fetch('/api/admin/dashboard-data');
+                const data = await res.json();
+                
+                // Render Users
+                const userTable = document.getElementById('userTable');
+                userTable.innerHTML = data.users.length === 0 ? '<tr><td colspan="5">No history found.</td></tr>' : '';
+                data.users.forEach(u => {
+                    const expired = new Date(u.expiry_time) < new Date();
+                    userTable.innerHTML += `<tr><td><strong>${u.mac_address}</strong></td><td>${u.phone || 'PIN Voucher'}</td><td>${u.package_name}</td><td>${new Date(u.expiry_time).toLocaleString()}</td><td><span class="badge ${expired?'used':'unused'}">${expired?'Expired':'Active'}</span></td></tr>`;
+                });
+
+                // Render PIN Codes
+                const voucherTable = document.getElementById('voucherTable');
+                voucherTable.innerHTML = data.vouchers.length === 0 ? '<tr><td colspan="4">No PINs generated yet.</td></tr>' : '';
+                data.vouchers.forEach(v => {
+                    voucherTable.innerHTML += `<tr><td><strong style="color:#38bdf8; font-size:16px;">${v.pin_code}</strong></td><td>KES ${v.amount}</td><td>${v.associated_phone || 'Printed Batch'}</td><td><span class="badge ${v.status === 'Unused'?'unused':'used'}">${v.status}</span></td></tr>`;
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        async function sendSimulation() {
+            const phone = document.getElementById('simPhone').value;
+            const amount = document.getElementById('simAmount').value;
+            const alertBox = document.getElementById('pinAlert');
+
+            const res = await fetch('/api/simulate-mpesa-payment', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ phone, amount })
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                alertBox.innerHTML = `📩 SMS SENT TO CUSTOMER:<br><strong>BrianWiFi PIN: ${data.pin}</strong> for KES ${amount}.`;
+                alertBox.style.display = "block";
+            }
+            fetchDashboard();
+        }
+
+        setInterval(fetchDashboard, 4000);
+        fetchDashboard();
+    </script>
+</body>
+</html>
